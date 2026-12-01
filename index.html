@@ -2471,27 +2471,28 @@
                 </svg></a>
             </div>
           </div>
-          <div class="cform reveal">
+          <form class="cform reveal" id="contact-form">
             <div class="field"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-              </svg><input id="cf-name" type="text" placeholder="Your name" autocomplete="name" /></div>
+              </svg><input name="name" aria-label="Your name" required maxlength="100" id="cf-name" type="text" placeholder="Your name" autocomplete="name" /></div>
             <div class="field"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m3 7 9 6 9-6" />
-              </svg><input id="cf-email" type="email" placeholder="Your email address" autocomplete="email" /></div>
+              </svg><input name="email" aria-label="Your email address" required maxlength="254" id="cf-email" type="email" placeholder="Your email address" autocomplete="email" /></div>
             <div class="field"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 style="top:16px">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg><textarea id="cf-msg" placeholder="Your message..."></textarea></div>
-            <button class="btn btn-primary" id="cfBtn">Send message
+              </svg><textarea name="message" aria-label="Your message" required maxlength="5000" id="cf-msg" placeholder="Your message..."></textarea></div>
+            <div style="position:absolute;left:-10000px" aria-hidden="true"><label>Leave empty<input id="cf-website" name="website" tabindex="-1" autocomplete="off" /></label></div>
+            <button type="submit" class="btn btn-primary" id="cfBtn">Send message
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                 stroke-linejoin="round">
                 <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />
               </svg>
             </button>
-            <div id="cf-status"></div>
-          </div>
+            <div id="cf-status" role="status" aria-live="polite"></div>
+          </form>
         </div>
       </div>
     </section>
@@ -2586,52 +2587,50 @@
         (function follow() { gx += (cx - gx) * 0.18; gy += (cy - gy) * 0.18; cg.style.transform = "translate(" + gx + "px," + gy + "px) translate(-50%,-50%)"; requestAnimationFrame(follow); })();
       } else { cg.style.display = "none"; }
 
-      /* contact form: FormSubmit when hosted online, mailto fallback otherwise */
-      document.getElementById("cfBtn").addEventListener("click", function () {
-        var n = document.getElementById("cf-name").value.trim();
-        var e = document.getElementById("cf-email").value.trim();
-        var m = document.getElementById("cf-msg").value.trim();
+      /* Contact messages are sent by the Vercel backend through Gmail API. */
+      document.getElementById("contact-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var form = event.currentTarget;
         var st = document.getElementById("cf-status");
         var btn = document.getElementById("cfBtn");
-        if (!n || !e || !m) { st.textContent = "Please fill in all fields."; st.style.color = "#ff6b6b"; return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { st.textContent = "Please enter a valid email address."; st.style.color = "#ff6b6b"; return; }
-
-        function fallbackMailto() {
-          var subj = encodeURIComponent("Portfolio enquiry from " + n);
-          var body = encodeURIComponent(m + "\n\n— " + n + " (" + e + ")");
-          window.location.href = "mailto:harshitbbdave@gmail.com?subject=" + subj + "&body=" + body;
-          st.textContent = "Opening your email app…"; st.style.color = "var(--teal)";
+        if (btn.disabled || !form.reportValidity()) return;
+        if (window.location.protocol === "file:") {
+          st.textContent = "Open the deployed website to send a message, or use the email link.";
+          st.style.color = "#ff6b6b";
+          return;
         }
-
-        /* If running as a local file, go straight to mailto */
-        if (window.location.protocol === "file:") { fallbackMailto(); return; }
-
         btn.disabled = true; btn.style.opacity = "0.65";
+        form.setAttribute("aria-busy", "true");
         st.textContent = "Sending…"; st.style.color = "var(--muted)";
-        fetch("https://formsubmit.co/ajax/harshitbbdave@gmail.com", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({
-            name: n,
-            email: e,
-            message: m,
-            _subject: "Portfolio enquiry from " + n,
-            _captcha: "false",
-            _template: "table"
-          })
-        })
-        .then(function(r){ return r.json(); })
-        .then(function(data){
-          if (data.success === "true" || data.success === true) {
-            st.textContent = "\u2713 Message sent! I\'ll get back to you soon.";
-            st.style.color = "var(--teal)";
-            document.getElementById("cf-name").value = "";
-            document.getElementById("cf-email").value = "";
-            document.getElementById("cf-msg").value = "";
-          } else { throw new Error("send failed"); }
-        })
-        .catch(function(){ fallbackMailto(); })
-        .finally(function(){ btn.disabled = false; btn.style.opacity = ""; });
+        try {
+          var response = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              name: document.getElementById("cf-name").value.trim(),
+              email: document.getElementById("cf-email").value.trim(),
+              message: document.getElementById("cf-msg").value.trim(),
+              website: document.getElementById("cf-website").value
+            })
+          });
+          var data;
+          try { data = await response.json(); }
+          catch (_) { throw new Error("Email service is unavailable. Please use the email link."); }
+          if (!response.ok || data.success !== true) {
+            throw new Error(data.error || "Message could not be sent. Please use the email link.");
+          }
+          st.textContent = "✓ Message sent! I'll get back to you soon.";
+          st.style.color = "var(--teal)";
+          form.reset();
+        } catch (error) {
+          st.textContent = error instanceof TypeError
+            ? "Delivery could not be confirmed. Check your connection and wait before trying again."
+            : error.message;
+          st.style.color = "#ff6b6b";
+        } finally {
+          btn.disabled = false; btn.style.opacity = "";
+          form.removeAttribute("aria-busy");
+        }
       });
     })();
   </script>
