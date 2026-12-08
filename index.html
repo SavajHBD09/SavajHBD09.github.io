@@ -1944,8 +1944,7 @@
         <div class="hero-text">
           <span class="hero-greet">Hi, I'm</span>
           <h1>Harshit Dave</h1>
-          <p class="role-line"><span id="roleText"></span><span class="cur"></span></p>
-          <p class="hero-tag">Engineering reliable, purposeful software &mdash; <span class="accent">full-stack platforms, applied ML &amp; systems.</span></p>
+          <p class="role-line">Computer Science Student,<br>Aspiring Developer</p>
         </div>
       </div>
     </section>
@@ -2239,6 +2238,7 @@
         <div class="contact-grid">
           <div class="contact-left reveal">
             <h3>Have a project in mind, or just want to say hi?</h3>
+            <p class="lead">I'm always excited to discuss new ideas, collaborations, or opportunities. Fill out the form, or reach out via my contact details. Let's create something amazing together!</p>
           </div>
           <form class="cform reveal" id="contact-form">
             <div class="field"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -2342,12 +2342,6 @@
 
       /* project spotlight */
       document.querySelectorAll(".proj[data-tilt]").forEach(function (c) { c.addEventListener("mousemove", function (ev) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (ev.clientX - r.left) + "px"); c.style.setProperty("--my", (ev.clientY - r.top) + "px"); }); });
-
-      /* typed roles */
-      var roles = ["Full-stack engineer", "Applied ML developer", "Mobile app developer", "Systems software developer"];
-      var rt = document.getElementById("roleText");
-      if (reduce) { rt.textContent = roles[0]; }
-      else { var ri = 0, ci = 0, del = false; (function type() { var w = roles[ri]; rt.textContent = del ? w.slice(0, ci--) : w.slice(0, ci++); var d = del ? 38 : 70; if (!del && ci > w.length) { del = true; d = 1600; } else if (del && ci < 0) { del = false; ci = 0; ri = (ri + 1) % roles.length; d = 320; } setTimeout(type, d); })(); }
 
       /* cursor glow */
       var cg = document.getElementById("cursorGlow"), cx = innerWidth / 2, cy = innerHeight / 2, gx = cx, gy = cy;
